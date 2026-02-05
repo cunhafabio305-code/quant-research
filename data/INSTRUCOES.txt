@@ -1,0 +1,2 @@
+Pasta reservada para os arquivos CSV gerados pelo MetaTrader 5.
+Por favor, cole aqui o seu arquivo WIN_M15_Quant_Data.csv ou similar.
