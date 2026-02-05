@@ -4,7 +4,7 @@ Este repositório contém um estudo quantitativo profundo sobre a microestrutura
 
 ---
 
-## 📊 O Estudo: 16 Pilares de Inteligência de Mercado
+## O Estudo: 16 Pilares de Inteligência de Mercado
 
 A análise foi estruturada em 16 pontos fundamentais que separam o ruído aleatório da vantagem estatística (Edge).
 
@@ -33,7 +33,7 @@ A análise foi estruturada em 16 pontos fundamentais que separam o ruído aleat�
 
 ---
 
-## 🛠️ Tecnologia e Metodologia
+## Tecnologia e Metodologia
 
 ### Coleta de Dados (MQL5)
 Utilizamos um robô coletor de alta precisão (`mql5/RobotDataCollector.mq5`) que:
@@ -49,7 +49,7 @@ Processamento realizado em ambiente Jupyter Notebook (`notebooks/Analise_Explora
 
 ---
 
-## 🚀 Como Reproduzir este Estudo
+## Como Reproduzir este Estudo
 
 1.  **Coleta:** Compile e execute o `RobotDataCollector.mq5` no MetaTrader 5 (Modo Backtest Visual ou Real).
 2.  **Dados:** Coloque os arquivos `.csv` gerados no diretório `/data`.
@@ -63,6 +63,4 @@ Processamento realizado em ambiente Jupyter Notebook (`notebooks/Analise_Explora
 ---
 - [LinkedIn](https://www.linkedin.com/in/gean-machado/)
 - Email: geansm2@gmail.com
-- [LinkedIn](https://www.linkedin.com/in/gean-machado/)
-- Email: geansm2@gmail.com
-
+- X: @decouvretoi
