@@ -28,7 +28,7 @@ def audit_csv(path: str | Path, timezone: str | None = None) -> dict:
             return {"file": str(path), "ok": False, "errors": [f"Missing columns: {sorted(missing)}"]}
         for line, row in enumerate(reader, start=2):
             try:
-                stamp = datetime.fromisoformat(row["Timestamp"].strip())
+                raw_stamp = row["Timestamp"].strip()\n                try:\n                    stamp = datetime.fromisoformat(raw_stamp)\n                except ValueError:\n                    stamp = datetime.strptime(raw_stamp, "%Y.%m.%d %H:%M:%S")
                 if tz:
                     stamp = stamp.replace(tzinfo=tz) if stamp.tzinfo is None else stamp.astimezone(tz)
                 values = {key: float(row[key]) for key in PRICE_FIELDS}
