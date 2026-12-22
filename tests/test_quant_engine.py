@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta
 
-from quant_engine import Bar, backtest, sma_crossover_signals
+from src.quant_engine import Bar, backtest, sma_crossover_signals
 
 
 def sample_bars(prices):
@@ -14,8 +14,8 @@ class BacktestTests(unittest.TestCase):
         bars = sample_bars([10, 11, 12, 13, 14])
         result = backtest(bars, [1, 1, 1, 0, 0], fee_points_per_side=0.5)
         self.assertAlmostEqual(result.gross_points, 3.0)
-        self.assertAlmostEqual(result.costs_points, 0.5)
-        self.assertAlmostEqual(result.net_points, 2.5)
+        self.assertAlmostEqual(result.costs_points, 1.0)
+        self.assertAlmostEqual(result.net_points, 2.0)
 
     def test_short_position_pnl(self):
         bars = sample_bars([10, 9, 8, 7, 6])
