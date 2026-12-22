@@ -1,8 +1,8 @@
-"""Small, auditable OHLC research backtester.
+"""Auditable OHLC research backtester.
 
-Signals are computed using data available at a bar close and applied at the
-next bar open. PnL is measured open-to-open. This is a research baseline,
-not a broker execution simulator; OHLC cannot resolve intrabar stop/target order.
+Signals are computed at bar close and become active at the next bar open.
+Returns are open-to-open. The final open forcibly liquidates any position,
+charging the exit cost. This is not a tick-level execution simulator.
 """
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from statistics import mean, pstdev
-from typing import Iterable
 
 
 @dataclass
@@ -94,49 +93,63 @@ def backtest(
 ) -> BacktestResult:
     if len(bars) != len(signals):
         raise ValueError("signals length must match bars")
+    if not all(math.isfinite(x) for x in (fee_points_per_side, slippage_points_per_side, point_value)):
+        raise ValueError("Costs and point_value must be finite")
     if fee_points_per_side < 0 or slippage_points_per_side < 0 or point_value <= 0:
         raise ValueError("Costs must be non-negative and point_value positive")
     if any(s not in (-1, 0, 1) for s in signals):
         raise ValueError("Signals must be -1, 0 or 1")
 
-    # Signal from close[i] is active from open[i+1] onward.
-    positions = [0] + signals[:-1]
-    returns: list[float] = []
-    gross_total = costs_total = 0.0
+    # Position at open[i] is the signal formed at close[i-1].
+    active = 0
     trade_pnls: list[float] = []
     current_trade = 0.0
     in_trade = False
+    returns: list[float] = []
+    gross_total = costs_total = equity = peak = max_dd = 0.0
     exposure_bars = 0
-    equity = peak = max_dd = 0.0
-    cost_per_side = fee_points_per_side + slippage_points_per_side
+    cost_side = fee_points_per_side + slippage_points_per_side
 
     for i in range(1, len(bars) - 1):
-        pos = positions[i]
-        next_pos = positions[i + 1]
-        gross = pos * (bars[i + 1].open - bars[i].open)
-        turnover = abs(pos - positions[i - 1])
-        cost = turnover * cost_per_side
-        net = gross - cost
-        returns.append(net)
+        target = signals[i - 1]
+        transition = abs(target - active)
+        transition_cost = transition * cost_side
+        costs_total += transition_cost
+
+        if target != active:
+            if in_trade:
+                current_trade -= abs(active) * cost_side
+                trade_pnls.append(current_trade)
+                current_trade, in_trade = 0.0, False
+            if target != 0:
+                current_trade = -abs(target) * cost_side
+                in_trade = True
+            active = target
+
+        gross = active * (bars[i + 1].open - bars[i].open)
         gross_total += gross
-        costs_total += cost
+        if in_trade:
+            current_trade += gross
+        net = gross - transition_cost
+        returns.append(net)
         equity += net
         peak = max(peak, equity)
         max_dd = max(max_dd, peak - equity)
-        exposure_bars += int(pos != 0)
+        exposure_bars += int(active != 0)
 
-        if pos != 0 and not in_trade:
-            current_trade, in_trade = -cost, True
-        elif pos != 0 and in_trade:
-            current_trade -= cost
-        if pos != 0:
-            current_trade += gross
-        if in_trade and next_pos != pos:
+    # Liquidate at the final available open; no future price movement is assumed.
+    if active != 0:
+        exit_cost = abs(active) * cost_side
+        costs_total += exit_cost
+        equity -= exit_cost
+        if in_trade:
+            current_trade -= exit_cost
             trade_pnls.append(current_trade)
-            current_trade, in_trade = 0.0, False
+            in_trade = False
+        returns.append(-exit_cost)
+        peak = max(peak, equity)
+        max_dd = max(max_dd, peak - equity)
 
-    if in_trade:
-        trade_pnls.append(current_trade)
     wins = [x for x in trade_pnls if x > 0]
     losses = [x for x in trade_pnls if x < 0]
     gross_profit, gross_loss = sum(wins), abs(sum(losses))
@@ -152,7 +165,7 @@ def backtest(
         expectancy_points=(mean(trade_pnls) * point_value) if trade_pnls else 0.0,
         max_drawdown_points=max_dd * point_value,
         sharpe_per_bar=sharpe,
-        exposure=(exposure_bars / len(returns)) if returns else 0.0,
+        exposure=(exposure_bars / max(1, len(returns))) if returns else 0.0,
         final_equity_points=equity * point_value,
     )
 
