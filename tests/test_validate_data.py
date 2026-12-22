@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_data import audit_csv
+from scripts.validate_data import audit_csv
 
 
 class AuditCsvTests(unittest.TestCase):
