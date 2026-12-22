@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
 from openai import OpenAI
 
 from scripts.validate_data import audit_csv
@@ -19,6 +20,7 @@ from src.market_research import scan
 from src.quant_engine import backtest, load_bars, sma_crossover_signals
 
 ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
 DATASETS = {
     "WIN": ROOT / "data" / "WIN_M15_Data_Full.csv",
     "WDO": ROOT / "data" / "WDO_M15_Data_Full.csv",
