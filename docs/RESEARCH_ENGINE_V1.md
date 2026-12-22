@@ -5,7 +5,7 @@
 - Indicators/signals use the completed bar close.
 - The signal is applied at the next bar open (one-bar lag).
 - PnL is open-to-open, in instrument points.
-- Costs are charged on position turnover. A reversal from +1 to -1 is two sides.
+- Costs are charged on position turnover, including forced liquidation at the final available open. A reversal from +1 to -1 is two sides.
 - `point_value` converts instrument points into currency units only if supplied correctly.
 
 This avoids same-close lookahead, but is not a full execution simulator. It assumes fills at bar opens and cannot resolve intrabar stop/target ordering, queue position, partial fills, market impact, or latency. Use tick data / MT5 real-tick testing for strategies that depend on those effects.
