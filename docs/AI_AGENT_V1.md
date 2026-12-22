@@ -23,6 +23,7 @@ Copy-Item .env.example .env
 # Edit .env locally and add your API key. Never commit .env.
 python -m unittest discover -s tests -v
 python -m agent.run "Audite WIN e WDO e explique as limitações dos dados."
+streamlit run app.py
 ```
 
 Linux/macOS:
@@ -35,9 +36,10 @@ cp .env.example .env
 # Edit .env locally; never commit .env.
 python -m unittest discover -s tests -v
 python -m agent.run "Analise a relação entre WIN e WDO."
+streamlit run app.py
 ```
 
-Load environment variables before running. The application does not automatically read .env; use your shell's environment loader or set OPENAI_API_KEY and OPENAI_MODEL directly. This avoids adding an implicit dotenv dependency.
+The agent loads the local `.env` file automatically with python-dotenv. Set both `OPENAI_API_KEY` and `OPENAI_MODEL` in that file. The model value must be an identifier enabled for your API project; it is intentionally not guessed.
 
 ### Example
 
@@ -45,7 +47,7 @@ Load environment variables before running. The application does not automaticall
 python -m agent.run "Compare volatilidade por hora e correlação de WIN/WDO. Não proponha operação sem evidência."
 ```
 
-Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in the process environment. Default model is `gpt-6.3-astra`; change it if your API project uses a different model.
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` in the local `.env` file. The agent refuses to start if either is missing.
 
 ## Current limitations
 
