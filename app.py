@@ -12,7 +12,7 @@ st.caption("Agente de pesquisa quantitativa para WIN e WDO · modo somente leitu
 
 with st.sidebar:
     st.subheader("Estado do agente")
-    st.write("Modelo:", os.getenv("OPENAI_MODEL", "gpt-6.3-astra"))
+    st.write("Modelo:", os.getenv("OPENAI_MODEL") or "Não configurado")
     st.write("Dados:", "CSV M15 versionados no repositório")
     st.write("Execução:", "Desabilitada")
     st.warning("Este agente não envia ordens, não acessa corretoras e não se conecta ao Profit/MT5.")
