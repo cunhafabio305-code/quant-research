@@ -110,7 +110,9 @@ def run_agent(prompt: str, model: str | None = None) -> str:
     if not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("OPENAI_API_KEY não configurada. Copie .env.example para .env e configure a chave localmente.")
     client = OpenAI(timeout=60.0, max_retries=2)
-    selected_model = model or os.getenv("OPENAI_MODEL", "gpt-6.3-astra")
+    selected_model = model or os.getenv("OPENAI_MODEL")
+    if not selected_model:
+        raise RuntimeError("OPENAI_MODEL não configurado. Informe um identificador de modelo disponível no seu projeto da API.")
     conversation: list[Any] = [{"role": "user", "content": prompt}]
     calls_used = 0
 
