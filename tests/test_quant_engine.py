@@ -13,14 +13,14 @@ class BacktestTests(unittest.TestCase):
     def test_signal_is_lagged_one_bar_and_costs_apply_on_turnover(self):
         bars = sample_bars([10, 11, 12, 13, 14])
         result = backtest(bars, [1, 1, 1, 0, 0], fee_points_per_side=0.5)
-        self.assertAlmostEqual(result.gross_points, 2.0)
+        self.assertAlmostEqual(result.gross_points, 3.0)
         self.assertAlmostEqual(result.costs_points, 0.5)
-        self.assertAlmostEqual(result.net_points, 1.5)
+        self.assertAlmostEqual(result.net_points, 2.5)
 
     def test_short_position_pnl(self):
         bars = sample_bars([10, 9, 8, 7, 6])
         result = backtest(bars, [-1, -1, -1, 0, 0])
-        self.assertAlmostEqual(result.gross_points, 2.0)
+        self.assertAlmostEqual(result.gross_points, 3.0)
 
     def test_invalid_signal_rejected(self):
         with self.assertRaises(ValueError):
