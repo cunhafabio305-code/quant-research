@@ -21,7 +21,12 @@ def parse_timestamp(value: str) -> datetime:
     try:
         return datetime.fromisoformat(value)
     except ValueError:
-        return datetime.strptime(value, "%Y.%m.%d %H:%M:%S")
+        for fmt in ("%Y.%m.%d %H:%M:%S", "%Y.%m.%d %H:%M"):
+            try:
+                return datetime.strptime(value, fmt)
+            except ValueError:
+                continue
+        raise ValueError(f"timestamp inválido: {value!r}")
 
 
 def load_rows(path: str | Path) -> list[dict]:
