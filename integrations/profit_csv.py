@@ -7,6 +7,7 @@ a separate deployment step requiring the user's licensed Nelogica product.
 from __future__ import annotations
 
 import csv
+import math
 import re
 import unicodedata
 from datetime import datetime
@@ -102,7 +103,7 @@ def load_profit_csv(path: str | Path) -> list[Bar]:
                 o, h, low, c = (_number(row[selected[k]]) for k in ("open", "high", "low", "close"))
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"Linha {line}: {exc}") from exc
-            if h < max(o, c, low) or low > min(o, c, h):
+            if not all(math.isfinite(value) for value in (o, h, low, c)):\n                raise ValueError(f"Linha {line}: preço não finito")\n            if h < max(o, c, low) or low > min(o, c, h):
                 raise ValueError(f"Linha {line}: OHLC inconsistente")
             bars.append(Bar(stamp, o, h, low, c))
     if len(bars) < 2:
