@@ -94,7 +94,7 @@ TOOLS = [
                 "count": {"type": "integer", "minimum": 2, "maximum": 5000}
             },
             "required": ["platform", "symbol", "timeframe", "count"],
-            "additionalProperties": false
+            "additionalProperties": False
         }
     },
     {
@@ -114,7 +114,7 @@ TOOLS = [
                 "slippage_points_per_side": {"type": "number", "minimum": 0, "maximum": 100000}
             },
             "required": ["platform", "symbol", "timeframe", "count", "fast_period", "slow_period", "fee_points_per_side", "slippage_points_per_side"],
-            "additionalProperties": false
+            "additionalProperties": False
         }
     },
 ]
