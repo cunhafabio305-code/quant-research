@@ -8,14 +8,14 @@ from agent.run import run_agent
 
 st.set_page_config(page_title="Quant Fenix Lab", page_icon="📈", layout="wide")
 st.title("Quant Fenix Lab")
-st.caption("Agente de pesquisa quantitativa para WIN e WDO · modo somente leitura")
+st.caption("Agente de pesquisa quantitativa para WIN e WDO · MT5 + Profit CSV · simulação sem ordens reais")
 
 with st.sidebar:
     st.subheader("Estado do agente")
     st.write("Modelo:", os.getenv("OPENAI_MODEL") or "Não configurado")
     st.write("Dados:", "CSV M15 versionados no repositório")
-    st.write("Execução:", "Desabilitada")
-    st.warning("Este agente não envia ordens, não acessa corretoras e não se conecta ao Profit/MT5.")
+    st.write("Plataformas:", "MT5 leitura / Profit CSV histórico")\n    st.write("Execução:", "Paper trading somente; ordens reais desabilitadas")
+    st.warning("O agente lê candles fechados do MT5 e CSV exportado do Profit. Não envia ordens reais.")
     st.markdown("[Documentação de configuração](docs/AI_AGENT_V1.md)")
 
 if "messages" not in st.session_state:
