@@ -18,6 +18,9 @@ from openai import OpenAI
 from scripts.validate_data import audit_csv
 from src.market_research import scan
 from src.quant_engine import backtest, load_bars, sma_crossover_signals
+from src.paper_trading import simulate_next_open
+from integrations.mt5_reader import fetch_closed_bars
+from integrations.profit_csv import load_profit_csv
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -25,7 +28,7 @@ DATASETS = {
     "WIN": ROOT / "data" / "WIN_M15_Data_Full.csv",
     "WDO": ROOT / "data" / "WDO_M15_Data_Full.csv",
 }
-MAX_TOOL_CALLS = 6
+MAX_TOOL_CALLS = 8
 MAX_TURNS = 5
 
 INSTRUCTIONS = """You are Quant Fenix Lab, a skeptical quantitative research analyst.
@@ -36,7 +39,7 @@ sample size, timestamp basis, costs, slippage and execution assumptions.
 Do not invent results. If a tool fails, report the failure.
 Never ask for or reveal API keys. Never request live broker credentials.
 You have read-only research tools only: data audit, descriptive WIN/WDO scan,
-and a simple moving-average diagnostic backtest. You cannot place, modify or
+and a simple moving-average diagnostic backtest. Platform tools can only read completed MT5 bars or configured Profit CSV exports and run local paper simulation. You cannot place, modify or
 cancel orders, access accounts, connect to MT5/Profit, or deploy anything.
 Do not tell the user a strategy is ready for live trading. Require out-of-sample,
 walk-forward, realistic cost and operational validation before any such claim.
@@ -87,6 +90,33 @@ def call_research_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "analyze_win_wdo":
         report = scan(DATASETS["WIN"], DATASETS["WDO"])
         return report
+    if name == "read_platform_market_data":
+        bars = _load_platform_bars(args["platform"], args["symbol"], args["timeframe"], args["count"])
+        return {
+            "platform": args["platform"], "symbol": args["symbol"], "timeframe": args["timeframe"],
+            "bars_returned": len(bars), "first_timestamp": bars[0].timestamp.isoformat(),
+            "last_timestamp": bars[-1].timestamp.isoformat(),
+            "last_closed_bar": {
+                "open": bars[-1].open, "high": bars[-1].high,
+                "low": bars[-1].low, "close": bars[-1].close,
+            },
+            "orders_sent": 0, "timestamp_note": "Fuso horário precisa ser confirmado com a plataforma."
+        }
+    if name == "paper_simulate_platform_data":
+        if args["fast_period"] >= args["slow_period"]:
+            return {"ok": False, "error": "fast_period precisa ser menor que slow_period"}
+        bars = _load_platform_bars(args["platform"], args["symbol"], args["timeframe"], args["count"])
+        signals = sma_crossover_signals(bars, args["fast_period"], args["slow_period"])
+        result = simulate_next_open(
+            bars, signals,
+            fee_points_per_side=args["fee_points_per_side"],
+            slippage_points_per_side=args["slippage_points_per_side"],
+        )
+        return {
+            "platform": args["platform"], "symbol": args["symbol"],
+            "timeframe": args["timeframe"], "fast_period": args["fast_period"],
+            "slow_period": args["slow_period"], **result
+        }
     if name == "diagnostic_backtest":
         symbol = args["symbol"]
         fast, slow = args["fast_period"], args["slow_period"]
