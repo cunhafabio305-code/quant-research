@@ -15,8 +15,8 @@ pip install -r requirements-mt5.txt
 Set the exact symbols visible in Market Watch in local `.env`:
 
 ```text
-MT5_SYMBOL_WIN=YOUR_EXACT_WIN_SYMBOL
-MT5_SYMBOL_WDO=YOUR_EXACT_WDO_SYMBOL
+MT5_SYMBOL_WIN=wing27
+MT5_SYMBOL_WDO=wdof27
 # Optional:
 MT5_TERMINAL_PATH=C:\\Program Files\\Your MT5 Broker\\terminal64.exe
 ```
@@ -44,12 +44,24 @@ Nelogica documents RTD/DDE export through Excel. That route needs a Windows Exce
 
 The simulator applies a signal formed at bar close at the next bar open, charges round-trip fees and slippage, and reports trade-level PnL. Its maximum drawdown is calculated from the sampled open-marked equity curve and final liquidation; it does not include intrabar adverse excursions. It is not tick-accurate and has no queue, latency, partial-fill or market-impact model. A paper result must never be interpreted as a live fill or live PnL.
 
-## Validation before enabling local use
+## User-confirmed contract mapping
 
-1. Confirm the exact WIN/WDO symbols in MT5 Market Watch.
-2. Export one small M15 CSV from Profit and validate the parsed timestamp and price scale.
-3. Confirm both platforms' timestamps/timezones against a known market event; do not assume either is Brasília time.
-4. Compare overlapping bars, prices, session boundaries and contract symbols.
-5. Run paper simulation only after the data source has passed validation.
+The user supplied these exact MT5 Market Watch names:
+- WIN -> `wing27`
+- WDO -> `wdof27`
+
+These values are written into the example environment template. They must still be verified in the user's actual terminal because broker symbol suffixes and available expiries can differ. The Profit CSV paths in `.env.example` are examples only; create the directory, export the files, and replace the paths with the real local file locations. Export separate M15 files for each contract. If the export includes an Ativo/Ticker column, the importer filters it against the configured expected symbol.
+
+## Repeatable local validation
+
+1. Install base dependencies: `pip install -r requirements.txt`.
+2. On Windows with MT5 installed, install the terminal bridge: `pip install -r requirements-mt5.txt`.
+3. Copy `.env.example` to `.env`, then set the real Profit CSV paths and OpenAI API configuration locally. Never commit `.env` or exported CSVs.
+4. Run unit tests: `python -m unittest discover -s tests -v`.
+5. Run the platform smoke test: `python -m scripts.check_platforms --timeframe M15 --count 100`. It reads 100 completed MT5 bars and imports the configured Profit CSVs; it never sends orders.
+6. Confirm exact contracts, timeframe, timestamp basis, OHLC scale and session alignment before any paper simulation.
+7. Only after the smoke test passes, start the UI with `streamlit run app.py` and request a paper simulation.
+
+MT5 epoch values are UTC. Profit CSV timestamps are naive local clock values until the export's timezone is confirmed. Do not directly compare the two timestamp series before normalization.
 
 Never commit broker passwords, API keys, account identifiers, or exported account information.
