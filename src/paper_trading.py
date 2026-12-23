@@ -70,7 +70,7 @@ def simulate_next_open(
             active = target
 
         marked_equity = equity + (
-            active * (price - entry_price) if active else 0.0
+            active * (price - entry_price) - side_cost if active else 0.0
         )
         curve.append(marked_equity)
         peak = max(peak, marked_equity)
