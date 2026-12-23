@@ -28,6 +28,10 @@ def _norm(value: str) -> str:
     return re.sub(r"\s+", " ", value)
 
 
+def _norm_symbol(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
 def _number(value: str) -> float:
     text = value.strip().replace(" ", "")
     if not text:
@@ -95,13 +99,13 @@ def load_profit_csv(path: str | Path, expected_symbol: str | None = None) -> lis
             raise ValueError("CSV precisa conter Data/Hora ou Timestamp")
 
         bars: list[Bar] = []
-        requested = expected_symbol.strip().casefold() if expected_symbol else None
+        requested = _norm_symbol(expected_symbol) if expected_symbol else None
         symbol_column = selected.get("symbol")
         for line, row in enumerate(reader, 2):
             if not any((value or "").strip() for value in row.values()):
                 continue
             if requested and symbol_column:
-                row_symbol = (row.get(symbol_column) or "").strip().casefold()
+                row_symbol = _norm_symbol(row.get(symbol_column) or "")
                 if row_symbol != requested:
                     continue
             raw_stamp = row[selected["timestamp"]] if "timestamp" in selected else row[selected["date"]]
