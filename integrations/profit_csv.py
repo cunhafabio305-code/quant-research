@@ -25,7 +25,7 @@ ALIASES = {
 def _norm(value: str) -> str:
     value = unicodedata.normalize("NFKD", value.strip().lower())
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
-    return re.sub(r"\\s+", " ", value)
+    return re.sub(r"\s+", " ", value)
 
 
 def _number(value: str) -> float:
@@ -75,7 +75,7 @@ def load_profit_csv(path: str | Path, expected_symbol: str | None = None) -> lis
         sample = stream.read(8192)
         stream.seek(0)
         try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=";,\\t")
+            dialect = csv.Sniffer().sniff(sample, delimiters=";,\t")
         except csv.Error:
             dialect = csv.excel
         reader = csv.DictReader(stream, dialect=dialect)
