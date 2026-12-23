@@ -149,7 +149,7 @@ def call_research_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 "open": bars[-1].open, "high": bars[-1].high,
                 "low": bars[-1].low, "close": bars[-1].close,
             },
-            "orders_sent": 0, "timestamp_note": "Fuso horário precisa ser confirmado com a plataforma."
+            "orders_sent": 0,\n            "timestamp_basis": ("UTC (MT5 epoch)" if args["platform"] == "MT5" else "CSV exportado; fuso não inferido"),\n            "timestamp_note": "Não comparar fontes antes de normalizar os fusos horários."
         }
     if name == "paper_simulate_platform_data":
         if args["fast_period"] >= args["slow_period"]:
