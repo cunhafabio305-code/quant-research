@@ -1,8 +1,9 @@
-"""Deterministic paper-trading simulator. No broker or order routing exists."""
+"""Deterministic paper simulator. No broker or order routing exists."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import math
+from dataclasses import asdict, dataclass
+from statistics import mean
 from typing import Sequence
 
 from src.quant_engine import Bar
@@ -21,21 +22,27 @@ class PaperTrade:
 
 
 def simulate_next_open(
-    bars: Sequence[Bar], signals: Sequence[int],
+    bars: Sequence[Bar],
+    signals: Sequence[int],
     fee_points_per_side: float = 0.0,
     slippage_points_per_side: float = 0.0,
 ) -> dict:
-    """Apply close-generated signals at next open; flatten at final open.
+    """Apply a close signal at next bar open; flatten at the final available open.
 
-    One unit maximum, long/short/flat only. No intrabar stops, partial fills,
-    queue priority, market impact, or real orders. Costs apply on each side.
+    Assumes one unit, no intrabar stops, partial fills, queue priority, market
+    impact, or live execution. Costs are charged on entry and exit.
     """
     if len(bars) != len(signals) or len(bars) < 3:
-        raise ValueError("bars/signals must have equal length and at least 3 bars")
+        raise ValueError("bars/signals precisam ter mesmo tamanho e pelo menos 3 barras")
+    if not all(math.isfinite(x) for x in (fee_points_per_side, slippage_points_per_side)):
+        raise ValueError("custos precisam ser finitos")
     if fee_points_per_side < 0 or slippage_points_per_side < 0:
-        raise ValueError("costs must be non-negative")
-    if any(s not in (-1, 0, 1) for s in signals):
-        raise ValueError("signals must be -1, 0 or 1")
+        raise ValueError("custos não podem ser negativos")
+    if any(signal not in (-1, 0, 1) for signal in signals):
+        raise ValueError("sinais precisam ser -1, 0 ou 1")
+    if any(a.timestamp >= b.timestamp for a, b in zip(bars, bars[1:])):
+        raise ValueError("barras precisam estar ordenadas e sem timestamps duplicados")
+
     side_cost = fee_points_per_side + slippage_points_per_side
     active = 0
     entry_price = 0.0
@@ -49,40 +56,56 @@ def simulate_next_open(
         price = bars[i].open
         if target != active:
             if active:
-                exit_price = price
-                gross = active * (exit_price - entry_price)
+                gross = active * (price - entry_price)
                 costs = 2 * side_cost
                 net = gross - costs
-                trades.append(PaperTrade(active, entry_time, bars[i].timestamp.isoformat(),
-                                         entry_price, exit_price, gross, costs, net))
+                trades.append(PaperTrade(
+                    active, entry_time, bars[i].timestamp.isoformat(),
+                    entry_price, price, gross, costs, net
+                ))
                 equity += net
             if target:
                 entry_price = price
                 entry_time = bars[i].timestamp.isoformat()
             active = target
-        curve.append(equity + (active * (bars[i].open - entry_price) if active else 0.0))
-        peak = max(peak, curve[-1])
-        max_drawdown = max(max_drawdown, peak - curve[-1])
+
+        marked_equity = equity + (
+            active * (price - entry_price) if active else 0.0
+        )
+        curve.append(marked_equity)
+        peak = max(peak, marked_equity)
+        max_drawdown = max(max_drawdown, peak - marked_equity)
 
     if active:
         final = bars[-1]
         gross = active * (final.open - entry_price)
         costs = 2 * side_cost
         net = gross - costs
-        trades.append(PaperTrade(active, entry_time, final.timestamp.isoformat(),
-                                 entry_price, final.open, gross, costs, net))
+        trades.append(PaperTrade(
+            active, entry_time, final.timestamp.isoformat(),
+            entry_price, final.open, gross, costs, net
+        ))
         equity += net
-    wins = [t.net_points for t in trades if t.net_points > 0]
-    losses = [t.net_points for t in trades if t.net_points < 0]
+        peak = max(peak, equity)
+        max_drawdown = max(max_drawdown, peak - equity)
+
+    wins = [trade.net_points for trade in trades if trade.net_points > 0]
+    losses = [trade.net_points for trade in trades if trade.net_points < 0]
     return {
         "mode": "PAPER_ONLY",
         "real_orders_sent": 0,
-        "trades": [asdict(t) for t in trades],
+        "trades": [asdict(trade) for trade in trades],
         "trade_count": len(trades),
-        "net_points": sum(t.net_points for t in trades),
+        "net_points": sum(trade.net_points for trade in trades),
         "win_rate": len(wins) / len(trades) if trades else 0.0,
         "profit_factor": sum(wins) / abs(sum(losses)) if losses else None,
+        "expectancy_points": mean([trade.net_points for trade in trades]) if trades else 0.0,
         "max_drawdown_points": max_drawdown,
         "final_equity_points": equity,
-        "limitations": ["bar-open fill assumption", "no intrabar path", "no partial fills or market impact", "not connected to broker"],
+        "limitations": [
+            "fills at next bar open assumption",
+            "no intrabar price path or stop/target ordering",
+            "no partial fills, queue, latency or market impact",
+            "not connected to broker; no real orders sent",
+        ],
     }
