@@ -54,5 +54,5 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` in the local `.env` file. The agent refu
 - Data timestamps remain in broker/server time until the broker timezone is verified.
 - M15 OHLC does not provide tick-level intrabar path or reliable stop/target ordering.
 - The SMA backtest is a diagnostic harness, not a validated strategy.
-- No persistent conversational memory, scheduler, dashboard, MT5 bridge, or live trading exists in this version.
+- MT5 closed-bar reading and Profit historical CSV import are available as optional read-only tools; see `docs/DUAL_PLATFORM_INTEGRATION.md`.\n- Paper simulation is local only and never sends orders.\n- No direct real-time Profit feed, persistent conversational memory, scheduler, or live trading exists in this version.
 - Never store API keys in source control. Rotate a key immediately if it is accidentally committed.
